@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+from pathlib import Path
 from openpyxl import load_workbook
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import log_loss, accuracy_score, roc_auc_score
@@ -10,7 +11,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 # 1. Data Loading
-file_path = "507 DATASET.xlsx"
+file_path = Path(__file__).resolve().parent / "507 DATASET.xlsx"
 
 players = pd.read_excel(file_path, sheet_name="Sheet1")
 matches = pd.read_excel(file_path, sheet_name="Sheet2")
@@ -46,9 +47,6 @@ matches["playerID"] = matches["playerID"].ffill()
 print("\nMissing Values After Cleaning:")
 print(matches.isnull().sum())
 
-print("\nPlayer-match Data After Cleaning:")
-print(matches.head(12))
-
 # 3.2 Renaming Columns
 players = players.rename(columns={
     "playerID": "player_id",
@@ -70,12 +68,6 @@ matches = matches.rename(columns={
     "HS %": "hs_pct",
     "KAST %": "kast_pct"
 })
-
-print("\nPlayer-level Columns:")
-print(players.columns.tolist())
-
-print("\nPlayer-match Columns:")
-print(matches.columns.tolist())
 
 # 3.3 Checking Duplicate Records
 # Check for duplicate player records
@@ -115,12 +107,6 @@ print("Sheet2:", matches["player_id"].nunique())
 
 matches_per_player = matches.groupby("player_id").size()
 
-print("\nNumber of Matches per Player:")
-print(matches_per_player)
-
-print("\nPlayers Without Exactly 10 Matches:")
-print(matches_per_player[matches_per_player != 10])
-
 print("\nNumber of Players Without Exactly 10 Matches:")
 print((matches_per_player != 10).sum())
 
@@ -130,12 +116,6 @@ player_ids_sheet2 = set(matches["player_id"])
 
 print("\nAre Player IDs Consistent?")
 print(player_ids_sheet1 == player_ids_sheet2)
-
-print("\nPlayers Only in Sheet1:")
-print(player_ids_sheet1 - player_ids_sheet2)
-
-print("\nPlayers Only in Sheet2:")
-print(player_ids_sheet2 - player_ids_sheet1)
 
 # 3.7 Rank Extraction
 workbook = load_workbook(file_path)
@@ -159,9 +139,6 @@ for row, rank in rank_rows.items():
     color_key = (color.type, color.value, color.tint)
     rank_mapping[color_key] = rank
 
-print("\nRank Color Mapping:")
-print(rank_mapping)
-
 player_ranks = {}
 
 for row in range(2, 42):
@@ -171,9 +148,6 @@ for row in range(2, 42):
     color_key = (color.type, color.value, color.tint)
 
     player_ranks[player_id] = rank_mapping[color_key]
-
-print("\nPlayer Rank Mapping:")
-print(player_ranks)
 
 players["rank"] = players["player_id"].map(player_ranks)
 matches["rank"] = matches["player_id"].map(player_ranks)
@@ -493,11 +467,7 @@ model_data = model_data.sort_values(
     ascending=[True, False]
 ).reset_index(drop=True)
 
-print("\nSorted Match Records:")
-print(model_data[["player_id", "match_id"]].head(20))
-
 # 5.2 Creating Rolling Historical Features
-
 window_size = 5
 
 for feature in match_features:
@@ -515,18 +485,6 @@ model_data["recent_win_rate"] = (
         lambda x: x.shift(1).rolling(window_size).mean()
     )
 )
-
-print("\nHistorical Features:")
-print(model_data[
-    [
-        "player_id",
-        "match_id",
-        "kd",
-        "avg_kd",
-        "result",
-        "recent_win_rate"
-    ]
-].head(10).to_string())
 
 # 5.3 Removing Incomplete Windows
 historical_features = [
@@ -562,14 +520,10 @@ prediction_data = complete_data[prediction_columns].copy()
 
 prediction_data = prediction_data.reset_index(drop=True)
 
-print("\nPrediction Dataset Columns:")
-print(prediction_data.columns.tolist())
-
 print("\nPrediction Dataset Shape:")
 print(prediction_data.shape)
 
 # 5.5 Validating Engineered Features
-
 assert len(prediction_data) == 200
 
 assert prediction_data["player_id"].nunique() == 40
@@ -647,7 +601,7 @@ print(
 )
 
 # 6. Data Splitting
-# 6.2 Splitting Players
+# 6.1 Splitting Players
 player_groups = prediction_data[
     ["player_id", "rank"]
 ].drop_duplicates()
@@ -670,7 +624,7 @@ print("\nNumber of Training Players:", len(train_players))
 print("Number of Validation Players:", len(val_players))
 print("Number of Test Players:", len(test_players))
 
-# 6.3 Splitting Prediction Records
+# 6.2 Splitting Prediction Records
 train_data = prediction_data[
     prediction_data["player_id"].isin(train_players["player_id"])
 ].copy()
@@ -687,7 +641,7 @@ print("\nTraining Dataset Shape:", train_data.shape)
 print("Validation Dataset Shape:", val_data.shape)
 print("Test Dataset Shape:", test_data.shape)
 
-# 6.4 Validating Data Splits
+# 6.3 Validating Data Splits
 train_ids = set(train_data["player_id"])
 val_ids = set(val_data["player_id"])
 test_ids = set(test_data["player_id"])
@@ -706,8 +660,8 @@ assert train_ids | val_ids | test_ids == set(prediction_data["player_id"])
 
 print("\nData Split Completeness Validation: Passed")
 
-# 6.5 Checking Rank and Outcome Distribution
-# 6.5.1 Rank Distribution
+# 6.4 Checking Rank and Outcome Distribution
+# 6.4.1 Rank Distribution
 split_rank_stats = pd.DataFrame({
     "Training": train_players["rank"].value_counts(),
     "Validation": val_players["rank"].value_counts(),
@@ -717,7 +671,7 @@ split_rank_stats = pd.DataFrame({
 print("\nRank Distribution by Dataset:")
 print(split_rank_stats.to_string())
 
-# 6.5.2 Outcome Distribution
+# 6.4.2 Outcome Distribution
 split_outcome_counts = pd.DataFrame({
     "Training": train_data["result"].value_counts(),
     "Validation": val_data["result"].value_counts(),
@@ -738,7 +692,7 @@ split_outcome_proportions = (
 print("\nOutcome Percentages by Dataset:")
 print(split_outcome_proportions.round(2).to_string())
 
-# 6.6 Separating Features and Target
+# 6.5 Separating Features and Target
 X_train = train_data[historical_features].copy()
 y_train = train_data["result"].copy()
 
@@ -864,7 +818,7 @@ print("Validation Accuracy:",
 print("Validation ROC-AUC:",
       roc_auc_score(y_val, win_rate_val_prob))
 
-# 9. Logistic Regression
+# 9. Logistic Regression(Primary Model)
 # 9.1 Feature Standardization
 scaler = StandardScaler()
 
@@ -903,7 +857,7 @@ print("Validation Log Loss:", best_log_loss)
 print("Validation Accuracy:", accuracy_score(y_val, logistic_val_pred))
 print("Validation ROC-AUC:", roc_auc_score(y_val, logistic_val_prob))
 
-# 10. Decision Tree
+# 10. Decision Tree(Comparison Model)
 # 10.1 Decision Tree and Hyperparameter Tuning
 best_tree_loss = float("inf")
 
