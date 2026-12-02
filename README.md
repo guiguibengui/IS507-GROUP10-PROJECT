@@ -57,7 +57,7 @@ Python script, including its cell fill colors.
 ## Reproducibility
 
 The script prints data validation checks, hyperparameter tuning
-results, and evaluation metrics, and displays 13 figures.
+results, and evaluation metrics, and displays 14 figures.
 
 All five assertion-based validation checks passed. The final
 script was rerun after code cleanup, reproducing the original
