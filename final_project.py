@@ -828,6 +828,7 @@ X_val_scaled = scaler.transform(X_val)
 
 # 9.2 Logistic Regression and Regularization Tuning
 best_log_loss = float("inf")
+lr_tuning_results = []
 
 for c in [0.01, 0.1, 1, 10]:
 
@@ -839,6 +840,7 @@ for c in [0.01, 0.1, 1, 10]:
 
     train_loss = log_loss(y_train, train_prob)
     val_loss = log_loss(y_val, val_prob)
+    lr_tuning_results.append({"C": c, "Train Loss": train_loss, "Validation Loss": val_loss})
 
     print(f"C={c}: Train Loss={train_loss:.4f}, Val Loss={val_loss:.4f}")
 
@@ -860,6 +862,7 @@ print("Validation ROC-AUC:", roc_auc_score(y_val, logistic_val_prob))
 # 10. Decision Tree(Comparison Model)
 # 10.1 Decision Tree and Hyperparameter Tuning
 best_tree_loss = float("inf")
+tree_tuning_results = []
 
 for depth in [1, 2, 3, 4]:
 
@@ -876,6 +879,7 @@ for depth in [1, 2, 3, 4]:
 
     train_loss = log_loss(y_train, train_prob)
     val_loss = log_loss(y_val, val_prob)
+    tree_tuning_results.append({"Depth": depth, "Train Loss": train_loss, "Validation Loss": val_loss})
 
     print(f"Depth={depth}: Train Loss={train_loss:.4f}, Val Loss={val_loss:.4f}")
 
@@ -943,6 +947,7 @@ print("\nTest Results Comparison:")
 print(test_results.round(4).to_string())
 
 # 12. Results Visualization
+# 12.1 Validation and Test Log Loss Comparison
 loss_comparison = pd.DataFrame({
     "Validation": validation_results["Log Loss"],
     "Test": test_results["Log Loss"]
@@ -961,6 +966,66 @@ plt.ylabel("Log Loss")
 plt.xlabel("Model")
 plt.title("Validation and Test Log Loss Comparison")
 plt.ylim(0, 0.85)
+plt.tight_layout()
+
+# 12.2 Hyperparameter Tuning Visualization
+lr_tuning = pd.DataFrame(lr_tuning_results)
+tree_tuning = pd.DataFrame(tree_tuning_results)
+
+fig, axes =plt.subplots(
+    1,2,
+    figsize=(14, 6),
+    sharey=True
+)
+
+# Logistic Regression
+axes[0].plot(
+    lr_tuning["C"],
+    lr_tuning["Train Loss"],
+    marker="o",
+    label="Training"
+)
+
+axes[0].plot(
+    lr_tuning["C"],
+    lr_tuning["Validation Loss"],
+    marker="o",
+    label="Validation"
+)
+
+axes[0].set_xscale("log")
+axes[0].set_xticks([0.01, 0.1, 1, 10])
+axes[0].set_xticklabels(["0.01", "0.1", "1", "10"])
+axes[0].set_xlabel("C")
+axes[0].set_ylabel("Log Loss")
+axes[0].set_title("Logistic Regression")
+axes[0].legend()
+axes[0].grid(alpha=0.3)
+
+# Decision Tree
+axes[1].plot(
+    tree_tuning["Depth"],
+    tree_tuning["Train Loss"],
+    marker="o",
+    label="Training"
+)
+
+axes[1].plot(
+    tree_tuning["Depth"],
+    tree_tuning["Validation Loss"],
+    marker="o",
+    label="Validation"
+)
+
+axes[1].set_xticks([1, 2, 3, 4])
+axes[1].set_xlabel("Maximum Depth")
+axes[1].set_ylabel("Log Loss")
+axes[1].set_title("Decision Tree")
+axes[1].legend()
+axes[1].grid(alpha=0.3)
+
+fig.suptitle("Hyperparameter Tuning and Model Complexity")
+
 plt.tight_layout()
 
 # Display all figures
